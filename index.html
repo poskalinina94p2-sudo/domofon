@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Домофон — Калинина 94</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #121212; color: #fff; margin: 0; padding: 16px; text-align: center; }
+  .card { background: #1e1e1e; border-radius: 18px; padding: 20px; max-width: 420px; margin: 0 auto 16px auto; box-shadow: 0 6px 20px rgba(0,0,0,0.5); }
+  h2 { margin-top: 0; font-size: 20px; color: #f5f5f5; }
+  input { width: 88%; padding: 14px; margin: 8px 0; border-radius: 12px; border: 1px solid #333; background: #2a2a2a; color: #fff; font-size: 16px; text-align: center; }
+  button { width: 95%; padding: 16px; margin-top: 12px; border-radius: 14px; border: none; font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+  .btn-login { background: #2979ff; color: #fff; }
+  .btn-open { background: #00c853; color: #fff; font-size: 20px; padding: 22px; box-shadow: 0 6px 20px rgba(0,200,83,0.35); }
+  .btn-open:active { background: #009624; transform: scale(0.97); }
+  .btn-open:disabled { background: #444; box-shadow: none; }
+  .btn-exit { background: transparent; color: #777; font-size: 13px; padding: 8px; margin-top: 16px; width: auto; }
+  .cam-box { position: relative; width: 100%; border-radius: 12px; overflow: hidden; background: #000; margin-bottom: 14px; aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; border: 1px solid #2c2c2c; }
+  .cam-box iframe { width: 100%; height: 100%; border: none; }
+  .badge { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,0.7); padding: 4px 10px; border-radius: 8px; font-size: 12px; z-index: 2; }
+  #status { margin-top: 14px; font-size: 15px; color: #aaa; min-height: 22px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div id="loginBox" class="card">
+  <h2>Домофон — Калинина 94</h2>
+  <input type="text" id="login" placeholder="Введите ваш логин" autocomplete="username">
+  <input type="password" id="pass" placeholder="Введите ваш пароль" autocomplete="current-password">
+  <button class="btn-login" onclick="doLogin()">Войти</button>
+  <div id="loginErr" style="color:#ff5252; margin-top:10px; font-size: 14px;"></div>
+</div>
+
+<div id="mainBox" class="hidden">
+  <div class="card">
+    <div class="cam-box">
+      <span class="badge">Подъезд (Камера 1)</span>
+      <iframe id="cam1Frame" src="" allow="autoplay; fullscreen"></iframe>
+    </div>
+    <button id="openBtn" class="btn-open" onclick="openDoor()">ОТКРЫТЬ ДВЕРЬ</button>
+    <div id="status">Готово к работе</div>
+    <button class="btn-exit" onclick="logout()">Выйти из аккаунта</button>
+  </div>
+
+  <div id="adminBox" class="card hidden">
+    <div class="cam-box">
+      <span class="badge">Этаж 4 — Видеоглазок (Камера 2)</span>
+      <iframe id="cam2Frame" src="" allow="autoplay; fullscreen"></iframe>
+    </div>
+  </div>
+</div>
+
+<script>
+const IFTTT_URL = "https://ifttt.com";
+
+const TUNNEL_URL  = "https://trycloudflare.com"; 
+const STREAM_CAM1 = `${TUNNEL_URL}/stream.html?src=cam1_podjezd`;
+const STREAM_CAM2 = `${TUNNEL_URL}/stream.html?src=cam2_etazh4_x92`;
+
+const USERS = {
+  "adm94x1": { pass: "849205", admin: true },
+  "adm94x2": { pass: "317694", admin: true },
+
+  "k21_m84": { pass: "592814" }, "k21_s39": { pass: "740162" },
+  "k22_p17": { pass: "831049" }, "k22_r62": { pass: "265938" },
+  "k23_w95": { pass: "419273" }, "k23_b48": { pass: "903417" },
+  "k24_t31": { pass: "658392" }, "k24_n74": { pass: "184725" },
+  "k25_v60": { pass: "372940" }, "k25_d83": { pass: "529164" },
+  "k26_f29": { pass: "941608" }, "k26_g51": { pass: "617382" },
+  "k27_h76": { pass: "284519" }, "k27_j14": { pass: "805293" },
+  "k28_z42": { pass: "739186" }, "k28_c98": { pass: "462851" },
+  "k29_q53": { pass: "156427" }, "k29_x87": { pass: "973046" },
+  "k30_l19": { pass: "820735" }, "k30_y64": { pass: "391482" },
+  "k31_a88": { pass: "495163" }, "k31_e25": { pass: "718294" },
+  "k32_u37": { pass: "604821" }, "k32_i91": { pass: "249573" },
+  "k33_o65": { pass: "917348" }, "k33_s12": { pass: "582609" },
+  "k34_r49": { pass: "368295" }, "k34_t70": { pass: "841937" },
+  "k35_n23": { pass: "751904" }, "k35_m56": { pass: "193842" },
+  "k36_d81": { pass: "239467" }, "k36_p34": { pass: "675128" },
+  "k37_b16": { pass: "892531" }, "k37_w45": { pass: "408716" },
+  "k38_g92": { pass: "547189" }, "k38_f68": { pass: "926354" },
+  "k39_j54": { pass: "173820" }, "k39_h27": { pass: "354981" },
+  "k40_c73": { pass: "684092" }, "k40_v89": { pass: "719465" }
+};
+
+function enterApp(isAdmin) {
+  document.getElementById('loginBox').classList.add('hidden');
+  document.getElementById('mainBox').classList.remove('hidden');
+  document.getElementById('cam1Frame').src = STREAM_CAM1;
+  if (isAdmin) {
+    document.getElementById('adminBox').classList.remove('hidden');
+    document.getElementById('cam2Frame').src = STREAM_CAM2;
+  }
+}
+
+function doLogin() {
+  const l = document.getElementById('login').value.trim().toLowerCase();
+  const p = document.getElementById('pass').value.trim();
+  if (USERS[l] && USERS[l].pass === p) {
+    const isAdmin = !!USERS[l].admin;
+    localStorage.setItem('domofon_auth', JSON.stringify({ login: l, admin: isAdmin }));
+    enterApp(isAdmin);
+  } else {
+    document.getElementById('loginErr').innerText = "Неверный логин или пароль";
+  }
+}
+
+function logout() {
+  localStorage.removeItem('domofon_auth');
+  location.reload();
+}
+
+function openDoor() {
+  const btn = document.getElementById("openBtn");
+  const st = document.getElementById("status");
+  btn.disabled = true;
+  st.innerText = "Открываю замок...";
+  st.style.color = "#ffd740";
+  fetch(IFTTT_URL, { mode: "no-cors" })
+    .then(() => {
+      st.innerText = "Команда отправлена!";
+      st.style.color = "#00e676";
+    })
+    .catch(() => {
+      st.innerText = "Ошибка сети";
+      st.style.color = "#ff5252";
+    })
+    .finally(() => {
+      setTimeout(() => {
+        btn.disabled = false;
+        st.innerText = "Готово к работе";
+        st.style.color = "#aaa";
+      }, 3000);
+    });
+}
+
+const saved = localStorage.getItem('domofon_auth');
+if (saved) {
+  const data = JSON.parse(saved);
+  if (USERS[data.login]) enterApp(data.admin);
+}
+</script>
+</body>
+</html>

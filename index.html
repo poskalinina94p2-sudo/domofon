@@ -53,7 +53,8 @@
 
 <script>
 const IFTTT_URL   = "https://maker.ifttt.com/trigger/open_entrance/with/key/v2.bYwtgl6BSRtpmCfr9UlzV0";
-const TUNNEL_URL  = "https://adsl-eating-trustees-assessed.trycloudflare.com"; 
+const TUNNEL_URL  = "https://pavilion-device-second-wallet.trycloudflare.com"; 
+
 const STREAM_CAM1 = `${TUNNEL_URL}/stream.html?src=cam1_podjezd`;
 const STREAM_CAM2 = `${TUNNEL_URL}/stream.html?src=cam2_etazh4_x92`;
 
@@ -116,22 +117,20 @@ function openDoor() {
   btn.disabled = true;
   st.innerText = "Открываю замок...";
   st.style.color = "#ffd740";
-  fetch(IFTTT_URL, { mode: "no-cors" })
-    .then(() => {
-      st.innerText = "Команда отправлена!";
-      st.style.color = "#00e676";
-    })
-    .catch(() => {
-      st.innerText = "Ошибка сети";
-      st.style.color = "#ff5252";
-    })
-    .finally(() => {
-      setTimeout(() => {
-        btn.disabled = false;
-        st.innerText = "Готово к работе";
-        st.style.color = "#aaa";
-      }, 3000);
-    });
+  
+  const ping = new Image();
+  ping.src = `${IFTTT_URL}?t=${Date.now()}`;
+  
+  setTimeout(() => {
+    st.innerText = "Команда отправлена!";
+    st.style.color = "#00e676";
+  }, 400);
+
+  setTimeout(() => {
+    btn.disabled = false;
+    st.innerText = "Готово к работе";
+    st.style.color = "#aaa";
+  }, 3000);
 }
 
 const saved = localStorage.getItem('domofon_auth');
